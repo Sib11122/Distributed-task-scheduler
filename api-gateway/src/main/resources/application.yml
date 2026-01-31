@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: http://auth-service:8084
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=1
+
+        - id: task-service
+          uri: http://task-service:8082
+          predicates:
+            - Path=/tasks/**
+          filters:
+            - StripPrefix=1
+
+        - id: worker-service
+          uri: http://worker-service:8083
+          predicates:
+            - Path=/worker/**
+          filters:
+            - StripPrefix=1
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://auth-service:8084
+          jwk-set-uri: http://auth-service:8084/.well-known/jwks.json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

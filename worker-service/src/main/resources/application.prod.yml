@@ -1,0 +1,30 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: worker-service
+
+  datasource:
+    url: ${WORKER_URL}
+    username: ${WORKER_USERNAME}
+    password: ${WORKER_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    open-in-view: false
+
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: OFF
+    org.springframework.jdbc.core: OFF
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

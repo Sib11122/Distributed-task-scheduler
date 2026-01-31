@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: distributed_task_scheduler
+      POSTGRES_USER: scheduler_user
+      POSTGRES_PASSWORD: scheduler_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - dts-net
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "8084:8084"
+    environment:
+      TASK_URL: jdbc:postgresql://postgres:5432/distributed_task_scheduler
+      TASK_USERNAME: scheduler_user
+      TASK_PASSWORD: scheduler_password
+    env_file:
+      - ./auth-service/.env
+    depends_on:
+      - postgres
+    networks:
+      - dts-net
+
+  task-service:
+    build:
+      context: ./task-service
+      dockerfile: Dockerfile
+    container_name: task-service
+    ports:
+      - "8082:8082"
+    environment:
+      TASK_URL: jdbc:postgresql://postgres:5432/distributed_task_scheduler
+      TASK_USERNAME: scheduler_user
+      TASK_PASSWORD: scheduler_password
+    depends_on:
+      - postgres
+    networks:
+      - dts-net
+
+  worker-service:
+    build:
+      context: ./worker-service
+      dockerfile: Dockerfile
+    container_name: worker-service
+    ports:
+      - "8083:8083"
+    environment:
+      WORKER_URL: jdbc:postgresql://postgres:5432/distributed_task_scheduler
+      WORKER_USERNAME: scheduler_user
+      WORKER_PASSWORD: scheduler_password
+    depends_on:
+      - task-service
+    networks:
+      - dts-net
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - task-service
+    networks:
+      - dts-net
+
+volumes:
+  postgres_data:
+
+
+networks:
+  dts-net:
+    driver: bridge
